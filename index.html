@@ -66,6 +66,9 @@
     background:var(--surface2); color:var(--text); font-size:1.1rem; cursor:pointer; padding:0 10px}
   .nav-btn:disabled{opacity:.35}
   audio{width:100%; height:44px; display:block}
+  .player-error{display:none; margin-top:8px; padding:10px 12px; border-radius:10px;
+    background:#2a1416; border:1px solid #6e2b31; color:#f3c2c6; font-size:.9rem}
+  .player-error.show{display:block}
   @media (min-width:700px){
     header h1{font-size:1.9rem}
     .wrap{padding:32px 24px 40px}
@@ -102,7 +105,13 @@
       <div class="nt" id="now-title"><span class="hint">Escolha uma aula para começar</span></div>
       <button class="nav-btn" id="next-btn" type="button" aria-label="Próxima aula" disabled>⏭</button>
     </div>
-    <audio id="audio" controls preload="metadata" playsinline></audio>
+    <!-- preload="none": no iOS, "metadata" faz o Safari buscar o arquivo antes
+         do toque e ele pode recusar o octet-stream do Release; com "none" a
+         busca só começa no gesto do usuário, já com type="audio/mpeg". -->
+    <audio id="audio" controls preload="none" playsinline>
+      <source id="audio-source" type="audio/mpeg">
+    </audio>
+    <div class="player-error" id="player-error" role="alert"></div>
   </div>
 </div>
 
@@ -115,6 +124,7 @@ const KEY_POS  = "gm-bc-aulas-posicoes-v1";
 const KEY_LAST = "gm-bc-aulas-ultima-v1";
 
 const audio = document.getElementById("audio");
+const errorBox = document.getElementById("player-error");
 const listEl = document.getElementById("list");
 const nowTitle = document.getElementById("now-title");
 const prevBtn = document.getElementById("prev-btn");
@@ -232,12 +242,53 @@ function updateProgress(){
 }
 
 /* ---------- player único persistente ---------- */
+/* Os MP3s do Release são servidos como application/octet-stream com
+   Content-Disposition: attachment. O Safari do iOS recusa isso quando a
+   fonte vem só no src do <audio>; declarar <source type="audio/mpeg">
+   e chamar load() antes do play() do gesto do usuário resolve na
+   maioria dos casos. */
+function showError(msg){
+  errorBox.textContent = msg;
+  errorBox.classList.add("show");
+}
+function hideError(){
+  errorBox.textContent = "";
+  errorBox.classList.remove("show");
+}
+function attemptPlay(){
+  hideError();
+  let p;
+  try { p = audio.play(); } catch(e){ p = null; showPlayError(e); return; }
+  if (p && p.catch) p.catch(showPlayError);
+}
+function showPlayError(e){
+  if (e && e.name === "AbortError") return;  // troca de aula interrompeu o play anterior
+  const n = current ? String(current).padStart(2,"0") : "";
+  showError("Não consegui tocar a Aula " + n + " neste aparelho" +
+    (e && e.name ? " (" + e.name + ")" : "") +
+    ". Toque de novo na aula; se continuar, baixe o MP3 no botão ⬇ da aula " +
+    "e ouça num app de música — e me avise deste erro.");
+}
+function setSource(url){
+  // Recria o <source> com type="audio/mpeg" a cada troca de aula.
+  audio.removeAttribute("src");
+  while (audio.firstChild) audio.removeChild(audio.firstChild);
+  const src = document.createElement("source");
+  src.type = "audio/mpeg";
+  src.src = url;
+  src.addEventListener("error", () => {
+    if (current) showPlayError({name: "erro ao carregar o áudio"});
+  });
+  audio.appendChild(src);
+  audio.load();
+}
 function play(n, autoplay){
   const a = aulaByN(n);
   if (!a) return;
   if (current !== n){
     current = n;
-    audio.src = a.url;
+    hideError();
+    setSource(a.url);
     nowTitle.textContent = "Aula " + String(n).padStart(2,"0") + " — " + a.title;
     save(KEY_LAST, n);
     const pos = positions[n];
@@ -253,10 +304,7 @@ function play(n, autoplay){
   }
   prevBtn.disabled = n <= 1;
   nextBtn.disabled = n >= AULAS.length;
-  if (autoplay){
-    const p = audio.play();
-    if (p && p.catch) p.catch(() => {});
-  }
+  if (autoplay) attemptPlay();
 }
 
 prevBtn.addEventListener("click", () => { if (current && current > 1) play(current - 1, true); });
@@ -288,6 +336,10 @@ audio.addEventListener("ended", () => {
   if (next) play(next, true);   // emenda na próxima aula, mesmo com a tela desligada
 });
 audio.addEventListener("play", updatePositionState);
+audio.addEventListener("playing", hideError);
+audio.addEventListener("error", () => {
+  if (current && audio.error) showPlayError({name: "código " + audio.error.code});
+});
 audio.addEventListener("loadedmetadata", updatePositionState);
 
 /* ---------- Media Session: controles na tela de bloqueio ---------- */
@@ -315,7 +367,7 @@ function updatePositionState(){
 if ("mediaSession" in navigator){
   const ms = navigator.mediaSession;
   const set = (action, fn) => { try { ms.setActionHandler(action, fn); } catch(e){} };
-  set("play",  () => { const p = audio.play(); if (p && p.catch) p.catch(() => {}); });
+  set("play",  () => attemptPlay());
   set("pause", () => audio.pause());
   set("seekbackward", d => { audio.currentTime = Math.max(0, audio.currentTime - ((d && d.seekOffset) || 15)); });
   set("seekforward",  d => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + ((d && d.seekOffset) || 15)); });
