@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0f14">
+<title>Áudio-aulas — GM Balneário Camboriú</title>
+<meta name="description" content="28 áudio-aulas de Conhecimentos Específicos e Legislação para a Guarda Municipal de Balneário Camboriú (Edital nº 001/2026, FURB).">
+<style>
+  :root{
+    --bg:#0b0f14; --surface:#12181f; --surface2:#18202a; --border:#232e3a;
+    --text:#e8edf2; --muted:#93a3b4; --accent:#e3b341; --accent-text:#1a1405;
+    --ok:#3fb96b; --player-h:132px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html{color-scheme:dark}
+  body{margin:0; background:var(--bg); color:var(--text);
+       font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       line-height:1.45; padding-bottom:calc(var(--player-h) + env(safe-area-inset-bottom))}
+  .wrap{max-width:860px; margin:0 auto; padding:20px 16px 32px}
+  header h1{font-size:1.55rem; margin:6px 0 4px; letter-spacing:.2px}
+  header p{color:var(--muted); margin:0 0 18px; font-size:.95rem}
+  .progress-box{background:var(--surface); border:1px solid var(--border);
+    border-radius:14px; padding:14px 16px; margin-bottom:22px}
+  .progress-top{display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap}
+  .progress-top strong{font-size:1.05rem}
+  .progress-top span{color:var(--muted); font-size:.9rem}
+  .bar{height:10px; background:var(--surface2); border-radius:99px; overflow:hidden; margin-top:10px}
+  .bar>i{display:block; height:100%; width:0; background:var(--accent); border-radius:99px; transition:width .4s ease}
+  .continue{margin-top:12px; display:none; width:100%; min-height:48px; border:0; border-radius:10px;
+    background:var(--accent); color:var(--accent-text); font-size:1rem; font-weight:700; cursor:pointer; padding:12px}
+  .continue.show{display:block}
+  section{margin-bottom:26px}
+  section h2{font-size:1.15rem; margin:0 0 2px}
+  section .sub{color:var(--muted); font-size:.88rem; margin:0 0 12px}
+  .aula{display:flex; gap:12px; align-items:center; width:100%; text-align:left;
+    background:var(--surface); border:1px solid var(--border); border-radius:14px;
+    padding:12px; margin-bottom:10px; color:var(--text); cursor:pointer; font:inherit}
+  .aula:active{background:var(--surface2)}
+  .aula.playing{border-color:var(--accent)}
+  .num{flex:0 0 46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:var(--surface2); border:1px solid var(--border); font-weight:800; font-size:.95rem}
+  .aula.done .num{background:var(--ok); border-color:var(--ok); color:#06130a}
+  .meta{flex:1 1 auto; min-width:0}
+  .meta .t{display:block; font-weight:600; font-size:.98rem}
+  .aula.done .meta .t{color:var(--muted)}
+  .meta .d{display:block; color:var(--muted); font-size:.85rem; margin-top:2px}
+  .resume{color:var(--accent); font-weight:600}
+  .acts{flex:0 0 auto; display:flex; gap:6px}
+  .icon-btn{width:44px; height:44px; border-radius:10px; border:1px solid var(--border);
+    background:var(--surface2); color:var(--muted); display:flex; align-items:center; justify-content:center;
+    cursor:pointer; text-decoration:none; font-size:1.05rem; padding:0}
+  .icon-btn.on{color:var(--ok); border-color:var(--ok)}
+  footer{color:var(--muted); font-size:.85rem; text-align:center; margin-top:8px}
+  /* Player fixo */
+  .player{position:fixed; left:0; right:0; bottom:0; z-index:10;
+    background:rgba(13,18,24,.97); border-top:1px solid var(--border);
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+  .player-in{max-width:860px; margin:0 auto}
+  .now{display:flex; align-items:center; gap:10px; margin-bottom:6px}
+  .now .nt{flex:1 1 auto; min-width:0; font-weight:700; font-size:.95rem;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .now .hint{color:var(--muted); font-weight:400; font-size:.85rem}
+  .nav-btn{flex:0 0 auto; min-width:48px; height:44px; border-radius:10px; border:1px solid var(--border);
+    background:var(--surface2); color:var(--text); font-size:1.1rem; cursor:pointer; padding:0 10px}
+  .nav-btn:disabled{opacity:.35}
+  audio{width:100%; height:44px; display:block}
+  @media (min-width:700px){
+    header h1{font-size:1.9rem}
+    .wrap{padding:32px 24px 40px}
+    .aula{padding:14px 16px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🎧 Áudio-aulas — GM Balneário Camboriú</h1>
+    <p>Conhecimentos Específicos (6,25 pontos) e Legislação (2,00 pontos) · Edital nº 001/2026 · banca FURB · 28 aulas, ~6h45</p>
+  </header>
+
+  <div class="progress-box">
+    <div class="progress-top">
+      <strong id="prog-label">0 de 28 aulas assistidas</strong>
+      <span id="prog-pct">0%</span>
+    </div>
+    <div class="bar" role="progressbar" aria-label="Progresso das aulas" aria-valuemin="0" aria-valuemax="28" aria-valuenow="0" id="prog-bar-wrap"><i id="prog-bar"></i></div>
+    <button class="continue" id="continue-btn" type="button"></button>
+  </div>
+
+  <main id="list"></main>
+
+  <footer>Toque numa aula para ouvir. Ao terminar, ela é marcada como assistida e a próxima começa sozinha.<br>
+  O progresso fica salvo neste aparelho/navegador.</footer>
+</div>
+
+<div class="player">
+  <div class="player-in">
+    <div class="now">
+      <button class="nav-btn" id="prev-btn" type="button" aria-label="Aula anterior" disabled>⏮</button>
+      <div class="nt" id="now-title"><span class="hint">Escolha uma aula para começar</span></div>
+      <button class="nav-btn" id="next-btn" type="button" aria-label="Próxima aula" disabled>⏭</button>
+    </div>
+    <audio id="audio" controls preload="metadata" playsinline></audio>
+  </div>
+</div>
+
+<script>
+"use strict";
+const DATA = {"sections": [{"title": "Específicos — Direito", "sub": "Material 4 · tópicos 1 a 31 · parte dos 6,25 pontos", "from": 1, "to": 12}, {"title": "Específicos — Atuação da GM", "sub": "Material 5 · tópicos 32 a 43 · parte dos 6,25 pontos", "from": 13, "to": 18}, {"title": "Legislação", "sub": "Material 3 · 7 leis · 2,00 pontos", "from": 19, "to": 28}], "aulas": [{"n": 1, "title": "Direito Administrativo: Estado, Governo e Administração Pública (conceitos e princípios)", "detail": "Tópicos 1 e 2", "dur": "10:27", "file": "aula-01-direito-administrativo-estado-governo-administracao.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-01-direito-administrativo-estado-governo-administracao.mp3"}, {"n": 2, "title": "Direito Administrativo: atos administrativos (conceito, requisitos, atributos e espécies)", "detail": "Tópicos 3 a 6", "dur": "18:14", "file": "aula-02-atos-administrativos.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-02-atos-administrativos.mp3"}, {"n": 3, "title": "Direito Administrativo: anulação, revogação e poderes da Administração", "detail": "Tópicos 7 a 9", "dur": "12:35", "file": "aula-03-anulacao-revogacao-poderes.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-03-anulacao-revogacao-poderes.mp3"}, {"n": 4, "title": "Direito Administrativo: serviços públicos, bens públicos, PAD e improbidade", "detail": "Tópicos 10 a 13", "dur": "16:04", "file": "aula-04-servicos-bens-pad-improbidade.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-04-servicos-bens-pad-improbidade.mp3"}, {"n": 5, "title": "Direito Penal: aplicação da lei penal, crime e imputabilidade", "detail": "Tópicos 14 a 16", "dur": "13:14", "file": "aula-05-lei-penal-crime-imputabilidade.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-05-lei-penal-crime-imputabilidade.mp3"}, {"n": 6, "title": "Direito Penal: crimes contra a pessoa e contra a honra", "detail": "Tópicos 17 e 18", "dur": "13:08", "file": "aula-06-crimes-pessoa-honra.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-06-crimes-pessoa-honra.mp3"}, {"n": 7, "title": "Direito Penal: crimes contra o patrimônio", "detail": "Tópicos 19", "dur": "9:56", "file": "aula-07-crimes-patrimonio.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-07-crimes-patrimonio.mp3"}, {"n": 8, "title": "Direito Penal: crimes contra a Administração Pública e contra o Estado Democrático de Direito", "detail": "Tópicos 20 e 21", "dur": "13:05", "file": "aula-08-crimes-administracao-estado-democratico.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-08-crimes-administracao-estado-democratico.mp3"}, {"n": 9, "title": "Direito Processual Penal: inquérito policial, prisão em flagrante e busca pessoal", "detail": "Tópicos 22 a 24", "dur": "16:44", "file": "aula-09-inquerito-flagrante-busca-pessoal.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-09-inquerito-flagrante-busca-pessoal.mp3"}, {"n": 10, "title": "Direito Constitucional: princípios fundamentais e direitos e garantias fundamentais", "detail": "Tópicos 25 e 26", "dur": "14:24", "file": "aula-10-principios-direitos-fundamentais.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-10-principios-direitos-fundamentais.mp3"}, {"n": 11, "title": "Direito Constitucional: organização do Estado e Administração Pública", "detail": "Tópicos 27 e 28", "dur": "13:18", "file": "aula-11-organizacao-estado-administracao-publica.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-11-organizacao-estado-administracao-publica.mp3"}, {"n": 12, "title": "Direito Constitucional: Poderes Legislativo e Executivo e segurança pública", "detail": "Tópicos 29 a 31", "dur": "16:28", "file": "aula-12-legislativo-executivo-seguranca-publica.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-12-legislativo-executivo-seguranca-publica.mp3"}, {"n": 13, "title": "Competências, atribuições e proteção de bens, serviços e instalações municipais", "detail": "Tópicos 32 e 33", "dur": "15:36", "file": "aula-13-competencias-protecao-bens-municipais.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-13-competencias-protecao-bens-municipais.mp3"}, {"n": 14, "title": "Segurança pública, prevenção da violência e patrulhamento preventivo e comunitário", "detail": "Tópicos 34 e 35", "dur": "14:13", "file": "aula-14-seguranca-prevencao-patrulhamento-comunitario.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-14-seguranca-prevencao-patrulhamento-comunitario.mp3"}, {"n": 15, "title": "Direitos humanos, cidadania e uso proporcional da força", "detail": "Tópicos 36 e 37", "dur": "14:51", "file": "aula-15-direitos-humanos-uso-proporcional-forca.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-15-direitos-humanos-uso-proporcional-forca.mp3"}, {"n": 16, "title": "Procedimentos de abordagem e mediação de conflitos", "detail": "Tópicos 38 e 39", "dur": "15:51", "file": "aula-16-abordagem-mediacao-conflitos.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-16-abordagem-mediacao-conflitos.mp3"}, {"n": 17, "title": "Atuação integrada com os órgãos de segurança pública e conhecimentos da área de atuação", "detail": "Tópicos 40 e 41", "dur": "14:12", "file": "aula-17-atuacao-integrada-area-atuacao.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-17-atuacao-integrada-area-atuacao.mp3"}, {"n": 18, "title": "Relações humanas no trabalho e ética profissional no serviço público", "detail": "Tópicos 42 e 43", "dur": "14:40", "file": "aula-18-relacoes-humanas-etica-profissional.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-18-relacoes-humanas-etica-profissional.mp3"}, {"n": 19, "title": "Lei Orgânica de Balneário Camboriú, parte 1", "detail": "Fundamentos, competências, Câmara, vereadores, processo legislativo", "dur": "13:37", "file": "aula-19-lei-organica-parte-1.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-19-lei-organica-parte-1.mp3"}, {"n": 20, "title": "Lei Orgânica de Balneário Camboriú, parte 2", "detail": "Fiscalização, Prefeito, segurança pública municipal (art. 84), ordem econômica e social", "dur": "15:42", "file": "aula-20-lei-organica-parte-2.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-20-lei-organica-parte-2.mp3"}, {"n": 21, "title": "Lei Municipal nº 3.029/2009", "detail": "Secretaria de Segurança e Defesa Social", "dur": "11:52", "file": "aula-21-lei-3029-2009-secretaria-seguranca.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-21-lei-3029-2009-secretaria-seguranca.mp3"}, {"n": 22, "title": "Estatuto da Guarda Municipal de BC, parte 1", "detail": "Estrutura, ingresso, carreira", "dur": "16:36", "file": "aula-22-estatuto-guarda-parte-1.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-22-estatuto-guarda-parte-1.mp3"}, {"n": 23, "title": "Estatuto da Guarda Municipal de BC, parte 2", "detail": "Deveres, disciplina, direitos", "dur": "13:22", "file": "aula-23-estatuto-guarda-parte-2.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-23-estatuto-guarda-parte-2.mp3"}, {"n": 24, "title": "ECA (Lei nº 8.069/1990), parte 1", "detail": "Direitos fundamentais e prevenção", "dur": "14:58", "file": "aula-24-eca-parte-1.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-24-eca-parte-1.mp3"}, {"n": 25, "title": "ECA (Lei nº 8.069/1990), parte 2", "detail": "Medidas de proteção, ato infracional, medidas socioeducativas e crimes", "dur": "14:39", "file": "aula-25-eca-parte-2.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-25-eca-parte-2.mp3"}, {"n": 26, "title": "Estatuto da Pessoa Idosa (Lei nº 10.741/2003)", "detail": "Lei completa", "dur": "14:12", "file": "aula-26-estatuto-pessoa-idosa.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-26-estatuto-pessoa-idosa.mp3"}, {"n": 27, "title": "Lei Brasileira de Inclusão (Lei nº 13.146/2015)", "detail": "Lei completa", "dur": "14:47", "file": "aula-27-lei-brasileira-inclusao.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-27-lei-brasileira-inclusao.mp3"}, {"n": 28, "title": "Estatuto Geral das Guardas Municipais (Lei nº 13.022/2014)", "detail": "Lei completa + revisão geral da Legislação", "dur": "14:08", "file": "aula-28-estatuto-geral-guardas.mp3", "url": "https://github.com/p-serafim/gm_bc/releases/download/audio-aulas-v1/aula-28-estatuto-geral-guardas.mp3"}]};
+const AULAS = DATA.aulas;
+const KEY_DONE = "gm-bc-aulas-assistidas-v1";
+const KEY_POS  = "gm-bc-aulas-posicoes-v1";
+const KEY_LAST = "gm-bc-aulas-ultima-v1";
+
+const audio = document.getElementById("audio");
+const listEl = document.getElementById("list");
+const nowTitle = document.getElementById("now-title");
+const prevBtn = document.getElementById("prev-btn");
+const nextBtn = document.getElementById("next-btn");
+const continueBtn = document.getElementById("continue-btn");
+
+function load(key, fallback){
+  try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; }
+  catch(e){ return fallback; }
+}
+function save(key, value){
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch(e){}
+}
+let done = load(KEY_DONE, {});       // { "1": true, ... }
+let positions = load(KEY_POS, {});   // { "1": segundos, ... }
+let current = null;                  // número da aula carregada no player
+let lastSave = 0;
+
+function fmtTime(s){
+  s = Math.max(0, Math.floor(s || 0));
+  const m = Math.floor(s/60), r = s%60;
+  return m + ":" + String(r).padStart(2,"0");
+}
+function aulaByN(n){ return AULAS.find(a => a.n === n) || null; }
+
+/* ---------- lista ---------- */
+function render(){
+  listEl.innerHTML = "";
+  for (const sec of DATA.sections){
+    const section = document.createElement("section");
+    const h = document.createElement("h2"); h.textContent = sec.title;
+    const sub = document.createElement("p"); sub.className = "sub"; sub.textContent = sec.sub;
+    section.append(h, sub);
+    for (const a of AULAS.filter(x => x.n >= sec.from && x.n <= sec.to)){
+      const row = document.createElement("div");
+      row.className = "aula" + (done[a.n] ? " done" : "") + (current === a.n ? " playing" : "");
+      row.setAttribute("role","button"); row.tabIndex = 0;
+      row.setAttribute("aria-label", "Ouvir aula " + a.n + ": " + a.title);
+
+      const num = document.createElement("div"); num.className = "num";
+      num.textContent = done[a.n] ? "✓" : String(a.n).padStart(2,"0");
+
+      const meta = document.createElement("div"); meta.className = "meta";
+      const t = document.createElement("span"); t.className = "t";
+      t.textContent = "Aula " + String(a.n).padStart(2,"0") + " — " + a.title;
+      const d = document.createElement("span"); d.className = "d";
+      let detail = a.detail ? a.detail + " · " : "";
+      d.textContent = detail + a.dur;
+      const pos = positions[a.n];
+      if (!done[a.n] && pos && pos > 10){
+        const r = document.createElement("span"); r.className = "resume";
+        r.textContent = " · continuar de " + fmtTime(pos);
+        d.appendChild(r);
+      }
+      meta.append(t, d);
+
+      const acts = document.createElement("div"); acts.className = "acts";
+      const mark = document.createElement("button");
+      mark.type = "button"; mark.className = "icon-btn" + (done[a.n] ? " on" : "");
+      mark.textContent = "✓";
+      mark.title = done[a.n] ? "Desmarcar como assistida" : "Marcar como assistida";
+      mark.setAttribute("aria-label", mark.title + " (aula " + a.n + ")");
+      mark.addEventListener("click", ev => {
+        ev.stopPropagation();
+        if (done[a.n]) delete done[a.n]; else done[a.n] = true;
+        save(KEY_DONE, done); render();
+      });
+      const dl = document.createElement("a");
+      dl.className = "icon-btn"; dl.href = a.url; dl.download = a.file;
+      dl.textContent = "⬇"; dl.title = "Baixar MP3 da aula " + a.n;
+      dl.setAttribute("aria-label", dl.title);
+      dl.addEventListener("click", ev => ev.stopPropagation());
+      acts.append(mark, dl);
+
+      row.append(num, meta, acts);
+      row.addEventListener("click", () => play(a.n, true));
+      row.addEventListener("keydown", ev => {
+        if (ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); play(a.n, true); }
+      });
+      section.appendChild(row);
+    }
+    listEl.appendChild(section);
+  }
+  updateProgress();
+}
+
+function updateProgress(){
+  const count = AULAS.filter(a => done[a.n]).length;
+  const pct = Math.round(count / AULAS.length * 100);
+  document.getElementById("prog-label").textContent =
+    count + " de " + AULAS.length + " aulas assistidas";
+  document.getElementById("prog-pct").textContent = pct + "%";
+  document.getElementById("prog-bar").style.width = pct + "%";
+  document.getElementById("prog-bar-wrap").setAttribute("aria-valuenow", count);
+
+  const last = load(KEY_LAST, null);
+  const nextPending = AULAS.find(a => !done[a.n]);
+  let target = null, label = "";
+  if (last && aulaByN(last) && !done[last] && positions[last] > 10){
+    target = last;
+    label = "▶ Continuar a Aula " + String(last).padStart(2,"0") + " de " + fmtTime(positions[last]);
+  } else if (nextPending){
+    target = nextPending.n;
+    label = (count === 0 ? "▶ Começar pela Aula 01"
+                         : "▶ Próxima aula: " + String(target).padStart(2,"0"));
+  }
+  if (target){
+    continueBtn.textContent = label;
+    continueBtn.classList.add("show");
+    continueBtn.onclick = () => play(target, true);
+  } else {
+    continueBtn.classList.remove("show");
+    continueBtn.onclick = null;
+  }
+}
+
+/* ---------- player único persistente ---------- */
+function play(n, autoplay){
+  const a = aulaByN(n);
+  if (!a) return;
+  if (current !== n){
+    current = n;
+    audio.src = a.url;
+    nowTitle.textContent = "Aula " + String(n).padStart(2,"0") + " — " + a.title;
+    save(KEY_LAST, n);
+    const pos = positions[n];
+    if (pos && pos > 10 && !done[n]){
+      const resume = () => {
+        if (isFinite(audio.duration) && pos < audio.duration - 5) audio.currentTime = pos;
+        audio.removeEventListener("loadedmetadata", resume);
+      };
+      audio.addEventListener("loadedmetadata", resume);
+    }
+    updateMediaSession(a);
+    render();
+  }
+  prevBtn.disabled = n <= 1;
+  nextBtn.disabled = n >= AULAS.length;
+  if (autoplay){
+    const p = audio.play();
+    if (p && p.catch) p.catch(() => {});
+  }
+}
+
+prevBtn.addEventListener("click", () => { if (current && current > 1) play(current - 1, true); });
+nextBtn.addEventListener("click", () => { if (current && current < AULAS.length) play(current + 1, true); });
+
+audio.addEventListener("timeupdate", () => {
+  if (!current) return;
+  const now = Date.now();
+  if (now - lastSave > 5000){
+    lastSave = now;
+    positions[current] = Math.floor(audio.currentTime);
+    save(KEY_POS, positions);
+  }
+  updatePositionState();
+});
+audio.addEventListener("pause", () => {
+  if (current && !audio.ended){
+    positions[current] = Math.floor(audio.currentTime);
+    save(KEY_POS, positions);
+  }
+});
+audio.addEventListener("ended", () => {
+  if (!current) return;
+  done[current] = true;
+  delete positions[current];
+  save(KEY_DONE, done); save(KEY_POS, positions);
+  const next = current < AULAS.length ? current + 1 : null;
+  render();
+  if (next) play(next, true);   // emenda na próxima aula, mesmo com a tela desligada
+});
+audio.addEventListener("play", updatePositionState);
+audio.addEventListener("loadedmetadata", updatePositionState);
+
+/* ---------- Media Session: controles na tela de bloqueio ---------- */
+function updateMediaSession(a){
+  if (!("mediaSession" in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: "Aula " + String(a.n).padStart(2,"0") + " — " + a.title,
+      artist: "Áudio-aulas",
+      album: "GM Balneário Camboriú — Áudio-aulas"
+    });
+  } catch(e){}
+}
+function updatePositionState(){
+  if (!("mediaSession" in navigator) || !navigator.mediaSession.setPositionState) return;
+  if (!isFinite(audio.duration) || audio.duration <= 0) return;
+  try {
+    navigator.mediaSession.setPositionState({
+      duration: audio.duration,
+      playbackRate: audio.playbackRate || 1,
+      position: Math.min(audio.currentTime, audio.duration)
+    });
+  } catch(e){}
+}
+if ("mediaSession" in navigator){
+  const ms = navigator.mediaSession;
+  const set = (action, fn) => { try { ms.setActionHandler(action, fn); } catch(e){} };
+  set("play",  () => { const p = audio.play(); if (p && p.catch) p.catch(() => {}); });
+  set("pause", () => audio.pause());
+  set("seekbackward", d => { audio.currentTime = Math.max(0, audio.currentTime - ((d && d.seekOffset) || 15)); });
+  set("seekforward",  d => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + ((d && d.seekOffset) || 15)); });
+  set("seekto", d => { if (d && d.seekTime != null) audio.currentTime = d.seekTime; });
+  set("previoustrack", () => { if (current && current > 1) play(current - 1, true); });
+  set("nexttrack",     () => { if (current && current < AULAS.length) play(current + 1, true); });
+}
+/* Sem pause em visibilitychange/pagehide: o áudio continua com a tela desligada. */
+
+render();
+const lastAula = load(KEY_LAST, null);
+if (lastAula && aulaByN(lastAula)) play(lastAula, false);
+</script>
+</body>
+</html>
