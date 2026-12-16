@@ -1,6 +1,6 @@
 # Áudio-aulas — GM Balneário Camboriú
 
-Página das 28 áudio-aulas de Conhecimentos Específicos e Legislação para a
+Página das 35 áudio-aulas de Conhecimentos Específicos, Legislação e Língua Portuguesa para a
 Guarda Municipal de Balneário Camboriú (Edital nº 001/2026, banca FURB).
 
 - Interface escura, responsiva (celular, tablet e desktop).
